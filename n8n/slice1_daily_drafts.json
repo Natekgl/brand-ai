@@ -1,0 +1,32 @@
+{
+  "name": "Brand AI - Slice 1 - Daily draft run (dry run, no sending)",
+  "nodes": [
+    {
+      "parameters": {"rule": {"interval": [{"field": "cronExpression", "expression": "17 13 * * 1-6"}]}},
+      "name": "Mon-Sat 13:17 UTC",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.2,
+      "position": [0, 0]
+    },
+    {
+      "parameters": {"command": "cd /opt/brand-ai && BRAND_AI_ROLE=brand_ai_demo python3 -m brand_ai.cli run-daily --live --limit 100"},
+      "name": "Run decision engine (drafts only)",
+      "type": "n8n-nodes-base.executeCommand",
+      "typeVersion": 1,
+      "position": [260, 0]
+    },
+    {
+      "parameters": {"jsCode": "const r = JSON.parse($input.first().json.stdout);\nreturn [{ json: { summary: `Brand AI drafted ${r.drafted} emails (${r.qa_failed} flagged by QA, ${r.errors} errors). Review queue is waiting.`, run: r } }];"},
+      "name": "Summarise run",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [520, 0]
+    }
+  ],
+  "connections": {
+    "Mon-Sat 13:17 UTC": {"main": [[{"node": "Run decision engine (drafts only)", "type": "main", "index": 0}]]},
+    "Run decision engine (drafts only)": {"main": [[{"node": "Summarise run", "type": "main", "index": 0}]]}
+  },
+  "settings": {},
+  "pinData": {}
+}
