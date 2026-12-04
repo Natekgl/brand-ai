@@ -76,10 +76,13 @@ def draft_one(conn, run_id, row: dict, as_of: datetime, llm) -> dict:
     for attempt in range(2):
         w, wmeta = llm.write(ctx, plan, mats, feedback)
         wd = w.model_dump()
-        claim_types = qa.required_claim_types(wd["claims"], plan.testimonial_ids)
+        claim_types = qa.required_claim_types(wd["claims"], plan.testimonial_ids, wd["body_text"], mats.get("offer"))
         body = qa.assemble(wd["body_text"], claim_types, ctx["disclaimers"])
         code_issues = qa.check(writer=wd, final_body=body, plan=plan.model_dump(), ctx=ctx, materials=mats)
-        review, rmeta = llm.review(ctx, {"subject": wd["subject"], "preheader": wd["preheader"], "body": body}, mats)
+        # the reviewer judges what the reader sees; the system's own tracking marker is not part of that
+        visible = body.split("\n<!-- ref:")[0]
+        review, rmeta = llm.review(ctx, {"subject": wd["subject"], "preheader": wd["preheader"], "body": visible,
+                                       "declared_claims": wd["claims"], "disclaimers_appended": claim_types}, mats)
         issues = code_issues + [f"reviewer: {i}" for i in (review.issues if not review.passed else [])]
         decisions.append(("writer", wmeta, wd, None))
         decisions.append(("qa", rmeta, {"code_issues": code_issues, "review": review.model_dump()}, None))

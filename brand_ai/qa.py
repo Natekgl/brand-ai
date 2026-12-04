@@ -8,7 +8,8 @@ MONEY_RE = re.compile(r"\$\s?(\d[\d,]*(?:\.\d+)?)\s?(k)?", re.I)
 PCT_RE = re.compile(r"\b\d+(?:\.\d+)?\s?%")
 BANNED = ["guaranteed results", "guarantee you", "get rich", "act now", "risk-free", "risk free", "100% guaranteed",
           "last chance", "only a few spots", "limited time", "we noticed you opened", "we saw you opened",
-          "i hope this finds you well"]
+          "i hope this finds you well", "you clicked", "you opened", "you grabbed", "you downloaded",
+          "you've come back", "you have come back", "you visited", "we noticed you"]
 PLACEHOLDER_RE = re.compile(r"\[(first name|name|link|insert[^\]]*)\]|\{\{(?!unsubscribe_link|tracking_token)[^}]*\}\}", re.I)
 
 
@@ -20,10 +21,23 @@ def _amounts(text: str) -> set[float]:
     return out
 
 
-def required_claim_types(writer_claims: list[dict], used_testimonials: list[str]) -> list[str]:
+def _offer_amounts(offer: dict | None) -> set[float]:
+    if not offer:
+        return set()
+    text = " ".join([offer.get("name", ""), offer.get("who_for", ""), " ".join(map(str, offer.get("offer_stack", [])))])
+    return _amounts(text) | {float(offer["price"])}
+
+
+def required_claim_types(writer_claims: list[dict], used_testimonials: list[str], body: str = "",
+                         offer: dict | None = None) -> list[str]:
+    """Which disclaimers the email needs. Enforced by code, not left to the model:
+    a testimonial always needs the testimonial disclaimer, and any money figure that is not the offer's
+    price / audience description always needs the income disclaimer."""
     types = {c["claim_type"] for c in writer_claims}
     if used_testimonials:
         types.add("testimonial")
+    if any(MONEY_RE.search(c["text"]) for c in writer_claims) or (_amounts(body) - _offer_amounts(offer)):
+        types.add("income_claim")
     return sorted(types)
 
 
@@ -81,15 +95,19 @@ def check(*, writer: dict, final_body: str, plan: dict, ctx: dict, materials: di
         if a not in allowed_amounts:
             issues.append(f"price/amount ${a:,.2f} not in offer or source material")
     non_result = _amounts(offer_text) | ({float(offer["price"])} if offer else set())
+    content_body = (materials.get("content") or {}).get("body", "") if (materials.get("content") or {}).get("kind") != "testimonial" else ""
+    testimonial_text = " ".join(t.get("body", "") for t in materials.get("testimonials", []))
+    advice_pcts = set(PCT_RE.findall(content_body)) - set(PCT_RE.findall(testimonial_text))
     if offer and float(offer["price"]) == 0 and _amounts(body) - _amounts(source_text) - _amounts(offer_text):
         issues.append("free offer described with a price")
 
     # unflagged claims: money or % figures (other than price / audience description) but no claims declared
-    if (_amounts(body) - non_result or PCT_RE.search(body)) and not writer["claims"]:
+    unflagged_pcts = [p for p in PCT_RE.findall(body) if p not in advice_pcts]
+    if (_amounts(body) - non_result or unflagged_pcts) and not writer["claims"]:
         issues.append("body contains result/income figures but no claims were declared")
 
     # disclaimers present in the final body for every required claim type
-    for t in required_claim_types(writer["claims"], plan.get("testimonial_ids", [])):
+    for t in required_claim_types(writer["claims"], plan.get("testimonial_ids", []), body, offer):
         if t in ctx["disclaimers"] and ctx["disclaimers"][t] not in final_body:
             issues.append(f"missing disclaimer for {t}")
 

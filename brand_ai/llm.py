@@ -81,7 +81,10 @@ class AnthropicLLM:
                           WriterOutput, 8000)
 
     def review(self, ctx, final_email: dict, materials: dict):
-        payload = {"email": final_email, "source_material": materials}
+        b = ctx["brief"]
+        facts = {"first_name": b["first_name"], "owned_offers": b["owned_offers"], "opted_into": b["opted_into"],
+                 "top_interests": b["top_interests"]}
+        payload = {"email": final_email, "source_material": materials, "known_reader_facts": facts}
         return self._call(config.QA_MODEL, config.QA_EFFORT,
                           [prompt("qa"), "BRAND VOICE GUIDE:\n" + ctx["voice_guide"]], _dump(payload), QAReview, 4000)
 

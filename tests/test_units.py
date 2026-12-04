@@ -23,7 +23,8 @@ def writer(body, claims=(), subject="New subject", cta="https://example.com/acc"
 
 
 def run(w, plan=None):
-    final = qa.assemble(w["body_text"], qa.required_claim_types(w["claims"], []), CTX["disclaimers"])
+    final = qa.assemble(w["body_text"], qa.required_claim_types(w["claims"], [], w["body_text"], MATS["offer"]),
+                        CTX["disclaimers"])
     return qa.check(writer=w, final_body=final, plan=plan or {"testimonial_ids": []}, ctx=CTX, materials=MATS)
 
 
@@ -101,3 +102,27 @@ def test_state_refund_removes_ownership_and_ignored_topics():
             "offer_id": None} for d in (3, 6, 9)]
     s = state.build_state(ev, {}, now)
     assert s["owned_offer_ids"] == [] and s["ignored_topics"] == ["hiring"]
+
+
+def test_advice_percentages_from_content_are_not_claims_but_result_figures_are():
+    mats = {"content": {"id": "c2", "kind": "free_content", "title": "T", "url": "https://example.com/c2",
+                        "body": "Spend 70% of the call on diagnosis.", "topics": []}, "offer": None, "testimonials": []}
+    ctx = {**CTX, "candidates": {**CTX["candidates"], "content": [mats["content"]]}}
+    w = writer(f"{FILLER} Spend 70% of the call on diagnosis.", cta=None, used=("c2",), offer=None)
+    final = qa.assemble(w["body_text"], [], CTX["disclaimers"])
+    assert qa.check(writer=w, final_body=final, plan={"testimonial_ids": []}, ctx=ctx, materials=mats) == []
+    w2 = writer(f"{FILLER} Spend 70% of the call on diagnosis. Clients close 40% more.", cta=None, used=("c2",), offer=None)
+    issues = qa.check(writer=w2, final_body=final, plan={"testimonial_ids": []}, ctx=ctx, materials=mats)
+    assert any("no claims" in i for i in issues)
+
+
+def test_surveillance_phrasing_is_blocked():
+    assert any("banned phrase" in i for i in run(writer(f"{FILLER} You've come back to our video three times. $497")))
+
+
+def test_money_in_a_testimonial_always_gets_the_income_disclaimer():
+    claims = [{"text": "Dev grew from $8,000 to $21,000 per month", "claim_type": "testimonial"}]
+    assert qa.required_claim_types(claims, ["t_dev"], "Dev grew from $8,000 to $21,000 per month.", OFFER) == \
+        ["income_claim", "testimonial"]
+    # the offer's own price / audience figures are not income claims
+    assert qa.required_claim_types([], [], "It costs $497.", OFFER) == []
