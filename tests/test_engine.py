@@ -10,7 +10,7 @@ from conftest import TENANT_A, set_controls
 from seed import load
 from seed.synthetic import ANCHOR
 
-ACTIVE = {"new_lead", "engaged_nonbuyer", "buyer_core", "refunded"}
+from seed.synthetic import ACTIVE_FULL as ACTIVE
 
 
 @pytest.fixture
@@ -36,8 +36,10 @@ def test_week_counts_per_persona(week):
             expected = 3
         elif c["persona"] == "cold_60d":
             expected = 1
-        elif c["persona"] == "mid_sales":
+        elif c["persona"] == "owner_recent_question":
             expected = 2            # replied Sunday -> paused until Wednesday
+        elif c["persona"] == "coaching_client":
+            expected = 2            # owns both offers: two unread resources, then nothing left to send
         assert c["n"] == expected, (c["persona"], c["n"], expected)
 
 
@@ -77,8 +79,7 @@ def test_prices_links_and_disclaimers(week):
         for c in d["claims"]:
             assert disc[c["claim_type"]] in d["body_text"]
         assert "{{unsubscribe_link}}" in d["body_text"]
-        for u in re.findall(r"https?://\S+", d["body_text"]):
-            assert u.startswith("https://example.com/")
+        assert not re.findall(r"https?://\S+", d["body_text"])   # the KB has no URLs, so no email may link
 
 
 def test_dry_run_writes_nothing_outbound_and_audits_everything(week):

@@ -24,14 +24,19 @@ def main(argv=None):
     sub = ap.add_subparsers(dest="cmd", required=True)
     sub.add_parser("seed")
     n = sub.add_parser("import-notion", help="import the Notion knowledge base (replaces other knowledge)")
-    n.add_argument("--root", default=None, help="Notion root page id (default: the demo KB)")
-    n.add_argument("--offline", action="store_true", help="parse kb/notion_snapshot.json instead of fetching")
+    n.add_argument("--root", default=None, help="Notion root page id (default: $NOTION_KB_ROOT, else the demo KB)")
+    n.add_argument("--offline", action="store_true", help="parse the saved snapshot instead of fetching")
+    n.add_argument("--snapshot", default=None, help="snapshot file for --offline (default kb/snapshots/<root>.json)")
     n.add_argument("--dry-run", action="store_true", help="fetch + parse + save snapshot, write nothing to the DB")
     n.add_argument("--keep-other", action="store_true", help="do not retire sample / removed knowledge")
     r = sub.add_parser("run-daily")
     r.add_argument("--as-of", default=None)
     r.add_argument("--live", action="store_true", help="use the Claude API (needs ANTHROPIC_API_KEY)")
     r.add_argument("--limit", type=int, default=None)
+    r.add_argument("--sample", action="store_true",
+                   help="only the stratified test sample (1-2 contacts per persona, see seed.synthetic.TEST_SAMPLE)")
+    r.add_argument("--max-usd", type=float, default=None,
+                   help="hard cap on live Claude spend, counting all live spend already recorded for this tenant")
     rv = sub.add_parser("review")
     rv.add_argument("action", choices=["list", "approve", "reject"])
     rv.add_argument("draft_id", nargs="?")
@@ -41,24 +46,37 @@ def main(argv=None):
     s.add_argument("--port", type=int, default=8765)
     sub.add_parser("costs")
     a = ap.parse_args(argv)
+    if a.cmd == "run-daily" and a.live and a.max_usd is None:
+        ap.error("--live needs --max-usd (a hard cap on Claude API spend)")
     if a.cmd == "import-notion":
         return _import_notion(a)
     conn = db.connect(a.role)
 
     if a.cmd == "seed":
         from seed import load
+        env = (db.fetchone(conn, "select env from app.tenants") or {}).get("env")
+        if env not in ("demo", "test"):
+            ap.error(f"seed loads synthetic contacts and is only for demo/test tenants (this tenant: {env!r})")
         print(json.dumps(load.load_all(conn)))
     elif a.cmd == "run-daily":
         as_of = datetime.fromisoformat(a.as_of) if a.as_of else datetime.now(timezone.utc)
         if as_of.tzinfo is None:
             as_of = as_of.replace(tzinfo=timezone.utc)
         if a.live:
-            from .llm import AnthropicLLM
+            from .llm import AnthropicLLM, BudgetLLM
             llm = AnthropicLLM()
+            if a.max_usd is not None:
+                before = float(db.fetchone(conn, "select coalesce(sum(cost_usd), 0) s from app.ai_decisions "
+                                                 "where model <> 'stub'")["s"])
+                llm = BudgetLLM(llm, a.max_usd, spent_before=before)
         else:
             from .llm import StubLLM
             llm = StubLLM()
-        print(json.dumps(engine.run_daily(conn, as_of, llm, a.limit), default=str))
+        only = None
+        if a.sample:
+            from seed.synthetic import TEST_SAMPLE
+            only = engine.sample_contacts(conn, TEST_SAMPLE)
+        print(json.dumps(engine.run_daily(conn, as_of, llm, a.limit, only), default=str))
     elif a.cmd == "review":
         if a.action == "list":
             for d in review.pending(conn):
@@ -84,10 +102,11 @@ def main(argv=None):
 
 def _import_notion(a):
     from . import notion_kb
+    root = a.root or notion_kb.DEFAULT_ROOT
     if a.offline:
-        snap = notion_kb.load_snapshot()
+        snap = notion_kb.load_snapshot(a.snapshot or notion_kb.snapshot_path(root))
     else:
-        snap = notion_kb.fetch(a.root or notion_kb.DEFAULT_ROOT)
+        snap = notion_kb.fetch(root)
         print(f"saved {notion_kb.save_snapshot(snap)}")
     parsed = notion_kb.parse(snap)
     if a.dry_run:

@@ -5,7 +5,9 @@ Three steps, each usable on its own:
   parse(snapshot)      -> {"business", "offers", "kb", "voice_guide"}
   load(conn, parsed)   -> upserts as the tenant's own login role (RLS applies)
 
-The snapshot is saved to kb/notion_snapshot.json so imports are reviewable in git and testable offline.
+Snapshots of a client's KB are saved under kb/snapshots/ (git-ignored: client content is confidential and is
+blocked from commits by scripts/check_no_client_kb.py). The only committed snapshot is the fictional demo KB,
+tests/fixtures/notion_demo_snapshot.json.
 
 The parser expects the KB layout the business uses in Notion: one child page per section, titled
 "01 — Business Overview" ... "06 — Brand Voice & Compliance", with "PRODUCT n: Name" / "RESOURCE n: Name"
@@ -18,6 +20,8 @@ only if the Testimonials page lists them; today it says none are verified, so no
 import json
 import os
 import re
+import time
+import urllib.error
 import urllib.request
 from datetime import datetime, timezone
 from pathlib import Path
@@ -28,8 +32,11 @@ from . import db
 
 NOTION_API = "https://api.notion.com/v1"
 NOTION_VERSION = "2022-06-28"
-DEFAULT_ROOT = "41f9fe77-490a-800f-8683-de069cc9273b"  # "AI Revenue Agent — Demo Knowledge Base"
-SNAPSHOT_PATH = Path(__file__).resolve().parent.parent / "kb" / "notion_snapshot.json"
+REPO = Path(__file__).resolve().parent.parent
+DEMO_ROOT = "41f9fe77-490a-800f-8683-de069cc9273b"  # "AI Revenue Agent — Demo Knowledge Base" (fictional)
+DEFAULT_ROOT = os.environ.get("NOTION_KB_ROOT", DEMO_ROOT)
+SNAPSHOT_DIR = REPO / "kb" / "snapshots"           # git-ignored
+DEMO_FIXTURE = REPO / "tests" / "fixtures" / "notion_demo_snapshot.json"
 SOURCE = "notion"
 VOICE_ID = "notion_voice_guide"
 
@@ -40,8 +47,15 @@ def _get(path: str) -> dict:
     token = os.environ.get("NOTION_TOKEN", "proxy-injected")
     req = urllib.request.Request(f"{NOTION_API}{path}", headers={
         "Authorization": f"Bearer {token}", "Notion-Version": NOTION_VERSION})
-    with urllib.request.urlopen(req, timeout=30) as r:
-        return json.load(r)
+    for attempt in range(4):
+        try:
+            with urllib.request.urlopen(req, timeout=30) as r:
+                return json.load(r)
+        except urllib.error.HTTPError as e:
+            if e.code in (429, 502, 503) and attempt < 3:   # Notion rate limit / transient
+                time.sleep(float(e.headers.get("Retry-After") or 2 ** attempt))
+                continue
+            raise RuntimeError(f"Notion API {e.code} for {path}: {e.read()[:300]!r}") from e
 
 
 def _children(block_id: str) -> list[dict]:
@@ -89,13 +103,18 @@ def fetch(root_page_id: str = DEFAULT_ROOT) -> dict:
             "fetched_at": datetime.now(timezone.utc).isoformat(timespec="seconds"), "pages": pages}
 
 
-def save_snapshot(snap: dict, path: Path = SNAPSHOT_PATH) -> Path:
+def snapshot_path(root_id: str) -> Path:
+    return SNAPSHOT_DIR / f"{root_id}.json"
+
+
+def save_snapshot(snap: dict, path: Path | None = None) -> Path:
+    path = path or snapshot_path(snap["root_id"])
     path.parent.mkdir(parents=True, exist_ok=True)
     path.write_text(json.dumps(snap, indent=2, ensure_ascii=False) + "\n")
     return path
 
 
-def load_snapshot(path: Path = SNAPSHOT_PATH) -> dict:
+def load_snapshot(path: Path) -> dict:
     return json.loads(Path(path).read_text())
 
 
@@ -230,9 +249,9 @@ def parse(snap: dict) -> dict:
 def load(conn, parsed: dict, replace: bool = True) -> dict:
     """Upsert the parsed KB as verified knowledge (source='notion').
 
-    replace=True (default) retires everything else in this tenant's knowledge (sample data, items removed from
-    Notion): offers become inactive and kb items unverified. Nothing is deleted, so past drafts and exposures keep
-    their references.
+    replace=True (default) retires knowledge this importer or the demo seed put there that is no longer in Notion
+    (kb items with source 'notion' or 'sample' become unverified; offers not in Notion become inactive). Kb items
+    from any other source are left alone. Nothing is deleted, so past drafts and exposures keep their references.
     """
     offer_ids = [o["id"] for o in parsed["offers"]]
     kb_ids = [k["id"] for k in parsed["kb"]] + [t["id"] for t in parsed["testimonials"]] + [VOICE_ID]
@@ -264,7 +283,8 @@ def load(conn, parsed: dict, replace: bool = True) -> dict:
             with conn.cursor() as cur:
                 cur.execute("update app.offers set active=false where active and not (id = any(%s))", (offer_ids,))
                 retired["offers"] = cur.rowcount
-                cur.execute("update app.kb_items set verified=false where verified and not (id = any(%s))", (kb_ids,))
+                cur.execute("""update app.kb_items set verified=false where verified and not (id = any(%s))
+                                 and source in ('notion', 'sample')""", (kb_ids,))
                 retired["kb_items"] = cur.rowcount
     return {"business": parsed["business"], "offers": len(parsed["offers"]), "kb_items": len(parsed["kb"]),
             "testimonials": len(parsed["testimonials"]), "voice_guide": 1, "retired": retired}

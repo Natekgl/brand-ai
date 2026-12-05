@@ -11,6 +11,7 @@ import psycopg
 from psycopg.types.json import Jsonb
 
 from . import db, qa, retrieval, state
+from .llm import BudgetExhausted
 from .schemas import PlannerOutput
 
 
@@ -125,7 +126,16 @@ def _store(conn, run_id, row, ctx, ih, decisions, draft) -> bool:
         return False
 
 
-def run_daily(conn, as_of: datetime, llm, limit: int | None = None) -> dict:
+def sample_contacts(conn, per_persona: dict[str, int]) -> list:
+    """Stratified test sample: the first N non-holdout contacts of each persona (by GHL id, deterministic)."""
+    ids = []
+    for persona, n in per_persona.items():
+        ids += [r["id"] for r in db.fetchall(conn, """select id from app.contacts where persona = %s and not holdout
+                                                      order by ghl_contact_id limit %s""", (persona, n))]
+    return ids
+
+
+def run_daily(conn, as_of: datetime, llm, limit: int | None = None, only_contacts: list | None = None) -> dict:
     ctl = db.controls(conn)
     if ctl["emergency_stop"] or not ctl["ai_enabled"]:
         db.audit(conn, "system", "run_blocked", "run", None,
@@ -134,8 +144,12 @@ def run_daily(conn, as_of: datetime, llm, limit: int | None = None) -> dict:
     run = db.fetchone(conn, "insert into app.runs (workflow, as_of) values ('daily_drafts', %s) returning id", (as_of,))
     state.rebuild_all(conn, as_of)
     cap = min(limit or ctl["max_daily_drafts"], ctl["max_daily_drafts"])
-    rows = db.fetchall(conn, "select * from app.contact_cadence(%s) where eligible order by contact_id limit %s",
-                       (as_of, cap))
+    if only_contacts is not None:
+        rows = db.fetchall(conn, """select * from app.contact_cadence(%s) where eligible and contact_id = any(%s)
+                                    order by contact_id limit %s""", (as_of, only_contacts, cap))
+    else:
+        rows = db.fetchall(conn, "select * from app.contact_cadence(%s) where eligible order by contact_id limit %s",
+                           (as_of, cap))
     counts = {"eligible": len(rows), "drafted": 0, "qa_failed": 0, "skipped": 0, "errors": 0}
     errors = []
     for r in rows:
@@ -144,6 +158,10 @@ def run_daily(conn, as_of: datetime, llm, limit: int | None = None) -> dict:
             break
         try:
             res = draft_one(conn, run["id"], r, as_of, llm)
+        except BudgetExhausted as e:   # spend cap reached: stop the whole run (decisions so far are not stored)
+            errors.append({"stop": f"budget: {e}"})
+            counts["stopped_by_budget"] = True
+            break
         except Exception as e:  # one bad contact must not stop the run
             counts["errors"] += 1
             errors.append({"contact_id": str(r["contact_id"]), "error": f"{type(e).__name__}: {e}"})
@@ -155,4 +173,8 @@ def run_daily(conn, as_of: datetime, llm, limit: int | None = None) -> dict:
             counts["skipped"] += 1
     db.execute(conn, "update app.runs set finished_at=now(), counts=%s, errors=%s where id=%s",
                (Jsonb(counts), Jsonb(errors), run["id"]))
-    return {"status": "ok", "run_id": str(run["id"]), **counts, "error_details": errors[:5]}
+    out = {"status": "ok", "run_id": str(run["id"]), **counts, "error_details": errors[:5]}
+    if hasattr(llm, "total"):
+        out["spend_usd"] = {"this_run": round(llm.spent, 4), "total_including_earlier": round(llm.total, 4),
+                            "cap": llm.max_usd}
+    return out

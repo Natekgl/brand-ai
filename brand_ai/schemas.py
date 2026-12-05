@@ -15,6 +15,9 @@ class PlannerOutput(Strict):
     testimonial_ids: list[str] = Field(description="0-1 testimonial ids from the candidates")
     angle: str = Field(description="One sentence: the hook / angle for this person")
     rationale: str = Field(description="Why this is the best next email for this person, citing their behaviour")
+    cta_rationale: str = Field(description="Why the email's single call to action (the offer's CTA, or for a value "
+                                           "email the resource or a reply) fits this person's stage, what they own "
+                                           "and any question or objection they raised")
 
 
 class Claim(Strict):

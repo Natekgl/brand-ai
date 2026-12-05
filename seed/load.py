@@ -1,30 +1,17 @@
-"""Load sample verified knowledge + 50 synthetic contacts into a tenant (runs as that tenant's role)."""
-from psycopg.types.json import Jsonb
+"""Load the demo knowledge base (Growth Academy, from the committed demo Notion snapshot) + 50 synthetic contacts
+into a tenant. Runs as that tenant's own login role, so RLS applies.
 
-from brand_ai import db, ingest
+No disclaimers are loaded: the Notion KB provides no approved disclaimer text and no verified proof, so any email
+that makes an income, result or testimonial claim fails QA ("unknown claim_type") instead of being sent with
+invented legal copy.
+"""
+from brand_ai import ingest, notion_kb
 
-from . import sample_knowledge as K
 from . import synthetic
 
 
-def load_knowledge(conn):
-    with db.tx(conn):
-        for o in K.OFFERS:
-            db.execute(conn, """insert into app.offers (id, name, price, who_for, offer_stack, eligibility_rules, topics,
-                                     cta_url, verified, verified_at) values (%s,%s,%s,%s,%s,%s,%s,%s,true,now())
-                                on conflict (tenant_id, id) do update set price=excluded.price, name=excluded.name""",
-                       (o["id"], o["name"], o["price"], o["who_for"], Jsonb(o["offer_stack"]),
-                        Jsonb(o["eligibility_rules"]), o["topics"], o["cta_url"]))
-        for (kid, kind, title, url, body, topics, offer_ids) in K.KB:
-            db.execute(conn, """insert into app.kb_items (id, kind, title, url, body, topics, offer_ids, verified, source)
-                                values (%s,%s,%s,%s,%s,%s,%s,true,'sample') on conflict (tenant_id, id) do nothing""",
-                       (kid, kind, title, url, body, topics, offer_ids))
-        db.execute(conn, """insert into app.kb_items (id, kind, title, body, verified, source)
-                            values ('voice_guide','voice','Voice guide',%s,true,'sample')
-                            on conflict (tenant_id, id) do update set body=excluded.body""", (K.VOICE_GUIDE,))
-        for t, text in K.DISCLAIMERS.items():
-            db.execute(conn, """insert into app.disclaimers (claim_type, text) values (%s,%s)
-                                on conflict (tenant_id, claim_type) do update set text=excluded.text""", (t, text))
+def load_knowledge(conn) -> dict:
+    return notion_kb.load(conn, notion_kb.parse(notion_kb.load_snapshot(notion_kb.DEMO_FIXTURE)))
 
 
 def load_contacts(conn, anchor=synthetic.ANCHOR) -> dict:

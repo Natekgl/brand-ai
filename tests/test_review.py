@@ -65,10 +65,17 @@ def test_qa_failed_draft_needs_a_note_to_approve(seeded_a):
     assert review.decide(seeded_a, d["id"], "approved", "Nathan", note="checked manually") == "approved"
 
 
-def test_edit_cannot_strip_disclaimer_or_unsubscribe(seeded_a):
-    from datetime import timedelta
-    for day in range(5):
-        engine.run_daily(seeded_a, ANCHOR + timedelta(days=day), StubLLM())
+def test_edit_cannot_strip_disclaimer_or_unsubscribe(drafted, su):
+    # The Growth Academy KB has no approved proof, so the engine never drafts a claim. Test the guard with a
+    # test-only disclaimer and a draft that carries a claim (test tenant data, not knowledge-base content).
+    seeded_a = drafted
+    from brand_ai import qa
+    db.execute(seeded_a, "insert into app.disclaimers (claim_type, text) values ('results_claim', 'TEST DISCLAIMER')")
+    base = one(seeded_a)
+    body = qa.assemble(base["body_text"].split("\n\n---\n")[0], ["results_claim"], {"results_claim": "TEST DISCLAIMER"})
+    from psycopg.types.json import Jsonb
+    db.execute(su, """update app.drafts set body_text=%s, claims=%s where id=%s""",   # setup as admin
+               (body, Jsonb([{"text": "x", "claim_type": "results_claim"}]), base["id"]))
     d = one(seeded_a, "jsonb_array_length(claims) > 0")
     assert d is not None
     stripped = d["body_text"].split("\n\n---\n")[0] + "\n\n---\nUnsubscribe: {{unsubscribe_link}}"

@@ -84,13 +84,20 @@ def test_holdout_assignment_is_stable_and_about_20_percent():
     assert 0.47 <= a_share <= 0.53
 
 
+# Eligibility rule mechanics (synthetic offers; the Growth Academy KB itself states no prerequisites).
+RULE_OFFERS = [
+    {"id": "starter", "eligibility_rules": {"excludes_owned_any": ["premium"], "min_engagement": 2}},
+    {"id": "premium", "eligibility_rules": {"requires_owned_any": ["core", "group"], "excludes_owned_any": ["premium"]}},
+    {"id": "core", "eligibility_rules": {}},
+]
+
+
 @pytest.mark.parametrize("owned,eng,offer_id,ok", [
-    (set(), 5, "inner_circle", False), ({"scale_group"}, 5, "inner_circle", True),
-    ({"inner_circle"}, 5, "strategy_call", False), (set(), 1, "strategy_call", False),
-    ({"client_accelerator"}, 5, "client_accelerator", False)])
+    (set(), 5, "premium", False), ({"group"}, 5, "premium", True),
+    ({"premium"}, 5, "starter", False), (set(), 1, "starter", False),
+    ({"core"}, 5, "core", False), (set(), 0, "core", True)])
 def test_offer_eligibility(owned, eng, offer_id, ok):
-    from seed.sample_knowledge import OFFERS
-    o = next(x for x in OFFERS if x["id"] == offer_id)
+    o = next(x for x in RULE_OFFERS if x["id"] == offer_id)
     assert retrieval.offer_allowed(o, owned, eng)[0] is ok
 
 
@@ -126,3 +133,24 @@ def test_money_in_a_testimonial_always_gets_the_income_disclaimer():
         ["income_claim", "testimonial"]
     # the offer's own price / audience figures are not income claims
     assert qa.required_claim_types([], [], "It costs $497.", OFFER) == []
+
+
+def test_budget_cap_stops_before_a_call_that_could_cross_it():
+    from brand_ai.llm import BudgetExhausted, BudgetLLM
+
+    class Priced:
+        def plan(self, ctx):
+            return "p", {"cost_usd": 0.01}
+
+        def write(self, ctx, plan, materials, feedback=None):
+            return "w", {"cost_usd": 0.10}
+
+        def review(self, ctx, final_email, materials):
+            return "r", {"cost_usd": 0.01}
+
+    b = BudgetLLM(Priced(), max_usd=0.50, spent_before=0.20)
+    b.plan({}), b.write({}, None, {}), b.review({}, {}, {})   # total 0.32
+    b.write({}, None, {})                                    # 0.32 + reserve 0.15 <= 0.50 -> runs, total 0.42
+    with pytest.raises(BudgetExhausted):
+        b.write({}, None, {})                                # 0.42 + 0.15 > 0.50 -> refused before calling
+    assert round(b.total, 2) == 0.42 and b.calls == 4

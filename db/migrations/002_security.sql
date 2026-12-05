@@ -2,6 +2,10 @@
 -- Tenant identity comes ONLY from app.current_tenant_id() (login role -> tenant mapping).
 -- No policy reads a session setting, so set_config()/SET cannot change which tenant a connection sees.
 
+-- A non-superuser admin (e.g. Supabase's "postgres") can only hand ownership to a role that may create objects
+-- in the schema. brand_ai_owner cannot log in, so this grants nothing to the application.
+grant usage, create on schema app to brand_ai_owner;
+
 do $$
 declare t text;
 begin

@@ -25,5 +25,7 @@ PRICES = {
     "stub": {"in": 0.0, "out": 0.0},
 }
 
+ANTHROPIC_BASE_URL = os.environ.get("BRAND_AI_ANTHROPIC_BASE_URL", "https://api.anthropic.com")
+
 UNSUBSCRIBE_PLACEHOLDER = "{{unsubscribe_link}}"
 TRACKING_PLACEHOLDER = "{{tracking_token}}"
