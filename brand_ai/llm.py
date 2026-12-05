@@ -143,9 +143,10 @@ class StubLLM:
             if "hallucinated_price" in self.faults:
                 price = price + 100
             price_txt = "free" if price == 0 else f"${price:,.0f}"
-            cta = offer["cta_url"]
+            cta = offer["cta_url"] or None
             lines += [f"If you want help applying this, {offer['name']} ({price_txt}) is built for "
-                      f"{offer['who_for'][0].lower() + offer['who_for'][1:]}.", f"Details here: {cta}", ""]
+                      f"{offer['who_for'][0].lower() + offer['who_for'][1:]}."] + \
+                     ([f"Details here: {cta}"] if cta else []) + [""]
         if "unknown_url" in self.faults:
             lines += ["Also see https://evil.example.net/x", ""]
         lines += ["Try it this week: pick one part of this, block 30 minutes on your calendar, and apply it to "

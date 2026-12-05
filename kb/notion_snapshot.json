@@ -1,0 +1,349 @@
+{
+  "root_id": "41f9fe77-490a-800f-8683-de069cc9273b",
+  "root_title": "AI Revenue Agent — Demo Knowledge Base",
+  "fetched_at": "2026-12-05T13:06:54+00:00",
+  "pages": [
+    {
+      "id": "41f9fe77-490a-8094-8ab8-f409ef8d995f",
+      "title": "01 — Business Overview",
+      "last_edited_time": "2026-11-21T12:31:00.000Z",
+      "blocks": [
+        {
+          "type": "paragraph",
+          "text": "Business name: Growth Academy\nIndustry: Business coaching and online education\nTarget audience: Aspiring entrepreneurs and existing business owners.",
+          "depth": 0
+        },
+        {
+          "type": "paragraph",
+          "text": "Mission: Help people start, grow, and scale profitable online businesses.",
+          "depth": 0
+        },
+        {
+          "type": "paragraph",
+          "text": "Customer journey:",
+          "depth": 0
+        },
+        {
+          "type": "numbered_list_item",
+          "text": "Download free educational resources.",
+          "depth": 0
+        },
+        {
+          "type": "numbered_list_item",
+          "text": "Consume beginner-friendly content.",
+          "depth": 0
+        },
+        {
+          "type": "numbered_list_item",
+          "text": "Purchase the Business Foundations Course.",
+          "depth": 0
+        },
+        {
+          "type": "numbered_list_item",
+          "text": "Apply for the Business Growth Coaching Program.",
+          "depth": 0
+        },
+        {
+          "type": "numbered_list_item",
+          "text": "Continue learning through advanced training.",
+          "depth": 0
+        },
+        {
+          "type": "paragraph",
+          "text": "Primary goal: Generate course purchases, qualified coaching applications, and repeat purchases.",
+          "depth": 0
+        },
+        {
+          "type": "paragraph",
+          "text": "",
+          "depth": 0
+        }
+      ]
+    },
+    {
+      "id": "41f9fe77-490a-8084-9f33-e99ffc26abb2",
+      "title": "02 — Products & Pricing",
+      "last_edited_time": "2026-11-21T12:31:00.000Z",
+      "blocks": [
+        {
+          "type": "paragraph",
+          "text": "PRODUCT 1: Business Foundations Course\nPrice: $299 one-time\nAudience: Beginners who want to start an online business.\nIncludes: Business model selection, offer creation, basic marketing, and customer acquisition fundamentals.\nPrimary outcome: Understand the foundations of launching an online business.\nCTA: View the Business Foundations Course.",
+          "depth": 0
+        },
+        {
+          "type": "paragraph",
+          "text": "PRODUCT 2: Business Growth Coaching Program\nPrice: $2,000 one-time\nAudience: Existing business owners who want to improve marketing, sales, and business systems.\nIncludes: 8 weeks of group coaching, weekly Q&A sessions, sales training, marketing strategy, and implementation support.\nPrimary outcome: Build a structured growth plan and improve business operations.\nCTA: Apply for the Business Growth Coaching Program.",
+          "depth": 0
+        },
+        {
+          "type": "paragraph",
+          "text": "IMPORTANT: No guaranteed income or business results. Do not invent discounts, bonuses, or payment plans.",
+          "depth": 0
+        },
+        {
+          "type": "paragraph",
+          "text": "Advanced marketing training is not currently an available product. The agent must not invent it.",
+          "depth": 0
+        }
+      ]
+    },
+    {
+      "id": "41f9fe77-490a-8027-94c0-e4dd18a31b3a",
+      "title": "03 — Free Content Library",
+      "last_edited_time": "2026-11-21T12:31:00.000Z",
+      "blocks": [
+        {
+          "type": "paragraph",
+          "text": "RESOURCE 1: The Online Business Starter Guide\nType: Free PDF\nAudience: Beginners\nTopics: Choosing a business model, identifying customers, validating an offer.\nBest for: New leads like John who haven't purchased anything.",
+          "depth": 0
+        },
+        {
+          "type": "paragraph",
+          "text": "RESOURCE 2: Five Mistakes That Stop Businesses From Scaling\nType: Free educational article\nAudience: Existing business owners\nTopics: Customer acquisition, pricing, operations, sales follow-up, retention.\nBest for: Prospects like Sarah who are interested in growing a business.",
+          "depth": 0
+        },
+        {
+          "type": "paragraph",
+          "text": "RESOURCE 3: The Customer Retention Checklist\nType: Free PDF\nAudience: Existing business owners and previous customers\nTopics: Repeat purchases, customer communication, customer lifetime value.\nBest for: Existing customers looking to improve their businesses.",
+          "depth": 0
+        },
+        {
+          "type": "paragraph",
+          "text": "DEMO NOTE: These are fictional resource descriptions. No actual URLs exist yet. The agent must not invent download links.",
+          "depth": 0
+        }
+      ]
+    },
+    {
+      "id": "41f9fe77-490a-8064-850c-fa8a47dd2d88",
+      "title": "04 — Testimonials & Proof",
+      "last_edited_time": "2026-11-21T12:31:00.000Z",
+      "blocks": [
+        {
+          "type": "paragraph",
+          "text": "DEMO STATUS: No verified testimonials are available.",
+          "depth": 0
+        },
+        {
+          "type": "paragraph",
+          "text": "The business is fictional. Do not generate fake customer quotes, income screenshots, case studies, or success statistics.",
+          "depth": 0
+        },
+        {
+          "type": "paragraph",
+          "text": "When real client testimonials become available, store:",
+          "depth": 0
+        },
+        {
+          "type": "bulleted_list_item",
+          "text": "Customer name and approved attribution",
+          "depth": 0
+        },
+        {
+          "type": "bulleted_list_item",
+          "text": "Product purchased",
+          "depth": 0
+        },
+        {
+          "type": "bulleted_list_item",
+          "text": "Exact approved testimonial",
+          "depth": 0
+        },
+        {
+          "type": "bulleted_list_item",
+          "text": "Date and source",
+          "depth": 0
+        },
+        {
+          "type": "bulleted_list_item",
+          "text": "Permission and usage restrictions",
+          "depth": 0
+        },
+        {
+          "type": "paragraph",
+          "text": "The agent may only reference verified and approved proof.",
+          "depth": 0
+        }
+      ]
+    },
+    {
+      "id": "41f9fe77-490a-80eb-a3a0-ccc1267a08a1",
+      "title": "05 — Sales Intelligence",
+      "last_edited_time": "2026-11-21T12:32:00.000Z",
+      "blocks": [
+        {
+          "type": "paragraph",
+          "text": "COMMON CUSTOMER QUESTIONS",
+          "depth": 0
+        },
+        {
+          "type": "paragraph",
+          "text": "Q: Is the Business Foundations Course suitable for beginners?\nA: Yes. It covers introductory topics such as business model selection, offer creation, and customer acquisition.",
+          "depth": 0
+        },
+        {
+          "type": "paragraph",
+          "text": "Q: How much is the coaching program?\nA: The Business Growth Coaching Program costs $2,000 one-time.",
+          "depth": 0
+        },
+        {
+          "type": "paragraph",
+          "text": "Q: Does the coaching program guarantee business growth?\nA: No. Results depend on the individual business, market, and implementation.",
+          "depth": 0
+        },
+        {
+          "type": "paragraph",
+          "text": "Q: Is there a payment plan?\nA: No payment plan has been confirmed. Refer the question to the sales team.",
+          "depth": 0
+        },
+        {
+          "type": "paragraph",
+          "text": "Q: Is there advanced marketing training for existing customers?\nA: There is currently no confirmed advanced product. Recommend relevant free resources or flag interest for the sales team.",
+          "depth": 0
+        },
+        {
+          "type": "paragraph",
+          "text": "SALES PRINCIPLES",
+          "depth": 0
+        },
+        {
+          "type": "bulleted_list_item",
+          "text": "Provide value before making a pitch.",
+          "depth": 0
+        },
+        {
+          "type": "bulleted_list_item",
+          "text": "Address known objections without pressure.",
+          "depth": 0
+        },
+        {
+          "type": "bulleted_list_item",
+          "text": "Never invent product features or promises.",
+          "depth": 0
+        },
+        {
+          "type": "bulleted_list_item",
+          "text": "Recommend offers based on demonstrated interests.",
+          "depth": 0
+        },
+        {
+          "type": "bulleted_list_item",
+          "text": "Escalate unanswered product or pricing questions to a human.",
+          "depth": 0
+        }
+      ]
+    },
+    {
+      "id": "41f9fe77-490a-80dd-9119-c94e557335ef",
+      "title": "06 — Brand Voice & Compliance",
+      "last_edited_time": "2026-11-21T12:32:00.000Z",
+      "blocks": [
+        {
+          "type": "paragraph",
+          "text": "BRAND VOICE",
+          "depth": 0
+        },
+        {
+          "type": "bulleted_list_item",
+          "text": "Friendly, confident, and conversational.",
+          "depth": 0
+        },
+        {
+          "type": "bulleted_list_item",
+          "text": "Clear and direct, without sounding robotic.",
+          "depth": 0
+        },
+        {
+          "type": "bulleted_list_item",
+          "text": "Educational rather than aggressively promotional.",
+          "depth": 0
+        },
+        {
+          "type": "bulleted_list_item",
+          "text": "Use simple language and short paragraphs.",
+          "depth": 0
+        },
+        {
+          "type": "bulleted_list_item",
+          "text": "Avoid exaggerated marketing claims.",
+          "depth": 0
+        },
+        {
+          "type": "paragraph",
+          "text": "EMAIL RULES",
+          "depth": 0
+        },
+        {
+          "type": "bulleted_list_item",
+          "text": "Personalize using verified CRM information.",
+          "depth": 0
+        },
+        {
+          "type": "bulleted_list_item",
+          "text": "Do not pretend to know things that are not recorded.",
+          "depth": 0
+        },
+        {
+          "type": "bulleted_list_item",
+          "text": "Do not mention private CRM tracking details in the email.",
+          "depth": 0
+        },
+        {
+          "type": "bulleted_list_item",
+          "text": "Recommend only real, approved products and resources.",
+          "depth": 0
+        },
+        {
+          "type": "bulleted_list_item",
+          "text": "Never invent links, testimonials, discounts, or guarantees.",
+          "depth": 0
+        },
+        {
+          "type": "bulleted_list_item",
+          "text": "Use one clear call to action.",
+          "depth": 0
+        },
+        {
+          "type": "bulleted_list_item",
+          "text": "Do not send emails without approval during the demo.",
+          "depth": 0
+        },
+        {
+          "type": "bulleted_list_item",
+          "text": "Respect unsubscribe status, marketing consent, and suppression lists.",
+          "depth": 0
+        },
+        {
+          "type": "paragraph",
+          "text": "COMPLIANCE",
+          "depth": 0
+        },
+        {
+          "type": "bulleted_list_item",
+          "text": "No guaranteed earnings or business outcomes.",
+          "depth": 0
+        },
+        {
+          "type": "bulleted_list_item",
+          "text": "No fabricated testimonials or scarcity.",
+          "depth": 0
+        },
+        {
+          "type": "bulleted_list_item",
+          "text": "Do not expose internal CRM notes to recipients.",
+          "depth": 0
+        },
+        {
+          "type": "bulleted_list_item",
+          "text": "Escalate sensitive complaints and unusual requests to a human.",
+          "depth": 0
+        },
+        {
+          "type": "bulleted_list_item",
+          "text": "When a claim is not supported by approved materials, omit it.",
+          "depth": 0
+        }
+      ]
+    }
+  ]
+}

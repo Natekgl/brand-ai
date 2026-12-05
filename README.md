@@ -13,6 +13,8 @@ Every draft waits for a named human reviewer.
 | `db/local_tenants.sql` | Local/test tenants and their login roles (demo: AI on, send OFF, CRM writes OFF) |
 | `brand_ai/` | Engine: ingest → state (memory) → eligibility → retrieval → planner → writer → QA → draft |
 | `prompts/` | Planner, writer and QA prompts |
+| `brand_ai/notion_kb.py` | Notion knowledge base import: fetch → `kb/notion_snapshot.json` → parse → offers, content, voice guide |
+| `kb/notion_snapshot.json` | Latest Notion KB snapshot (Growth Academy demo), reviewable in git, used by tests |
 | `seed/` | Sample verified knowledge (placeholder business) + 50 synthetic contacts in 8 personas |
 | `tests/` | 72 acceptance and unit tests |
 | `n8n/slice1_daily_drafts.json` | Schedule → run engine → summary (import into n8n) |
@@ -39,6 +41,7 @@ scripts/local_pg.sh                                   # throwaway Postgres on /t
 PGHOST=/tmp PGPORT=54329 db/bootstrap_local.sh        # fresh schema + tenants
 pip install -r requirements.txt
 python3 -m brand_ai.cli seed                          # sample knowledge + 50 synthetic contacts (demo tenant)
+python3 -m brand_ai.cli import-notion                 # Notion KB replaces the sample knowledge (--offline, --dry-run, --keep-other)
 python3 -m brand_ai.cli run-daily --as-of 2026-11-30T09:00:00+00:00          # offline stub writer
 ANTHROPIC_API_KEY=... python3 -m brand_ai.cli run-daily --live --limit 10     # real Claude (Haiku 5.5 plans, Sonnet 5.5 writes)
 python3 -m brand_ai.cli serve-review                  # http://127.0.0.1:8765
@@ -47,7 +50,12 @@ python3 -m pytest tests -q
 ```
 
 ## Known limits of Slice 1
-- Retrieval uses Postgres full-text search + interest tags. pgvector embeddings come with real Notion content.
+- Retrieval uses Postgres full-text search + interest tags. pgvector embeddings are not built yet.
+- The Notion KB has no product or resource URLs, so imported offers and content have no links and the voice guide
+  tells the writer to name the item and use its call-to-action wording instead. It lists no verified testimonials, so
+  none are imported. It states no offer prerequisites, so imported offers have no eligibility rules beyond "not already owned".
+- The synthetic contacts' interests and events still use the sample topics (ads, lead_gen, ...), so with Notion
+  knowledge loaded they match content poorly. Real GHL events will carry real topics.
 - The GHL webhook payload shape in `ghl_parser.py` is an assumption until checked against real webhooks.
 - The live Claude path (`--live`) is written but has **not** been run yet (no API key in this environment).
 - The QA claim rule is deliberately conservative (any % or $ figure must be declared as a claim).
